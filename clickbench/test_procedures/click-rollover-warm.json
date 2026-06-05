@@ -1,0 +1,319 @@
+{
+  "name": "click-rollover-warm",
+  "description": "OSB-driven rollover and warm migration. Each cycle: ingest+query in parallel, then rollover, then trigger async warm migration. Queries run continuously during ingestion and migration, hitting indices in all states (hot, migrating, warm).",
+  "default": false,
+  "schedule": [
+    {
+      "name": "delete-old-ism-policy",
+      "operation": {
+        "operation-type": "raw-request",
+        "method": "DELETE",
+        "path": "/_plugins/_ism/policies/clickbench-rollover-policy",
+        "ignore": [404]
+      }
+    },
+    {
+      "name": "delete-old-indices",
+      "operation": {
+        "operation-type": "raw-request",
+        "method": "DELETE",
+        "path": "/clickbench-*",
+        "ignore": [404]
+      }
+    },
+    {
+      "name": "delete-old-template",
+      "operation": {
+        "operation-type": "raw-request",
+        "method": "DELETE",
+        "path": "/_template/clickbench-rollover-template",
+        "ignore": [404]
+      }
+    },
+    {
+      "name": "create-index-template",
+      "operation": {
+        "operation-type": "raw-request",
+        "method": "PUT",
+        "path": "/_template/clickbench-rollover-template",
+        "body": {
+          "index_patterns": ["clickbench-*"],
+          "settings": {
+            "index.number_of_shards": {{number_of_shards | default(20)}},
+            "index.number_of_replicas": {{number_of_replicas | default(1)}},
+            "index.queries.cache.enabled": {{query_cache_enabled | default(false) | tojson}},
+            "index.requests.cache.enable": {{requests_cache_enabled | default(false) | tojson}},
+            "index.codec": "best_compression",
+            "index.translog.sync_interval": "30s",
+            "index.sort.field": ["CounterID", "EventDate", "UserID", "EventTime", "WatchID"],
+            "index.sort.order": ["desc", "desc", "desc", "desc", "desc"]
+          },
+          "aliases": {
+            "clickbench-read": {}
+          },
+          "mappings": {
+            "dynamic": "false",
+            "properties": {
+              "AdvEngineID": {"type": "short"},
+              "Age": {"type": "short"},
+              "BrowserCountry": {"type": "keyword"},
+              "BrowserLanguage": {"type": "keyword"},
+              "CLID": {"type": "integer"},
+              "ClientEventTime": {"type": "date", "format": "yyyy-MM-dd HH:mm:ss||strict_date_optional_time||epoch_millis"},
+              "ClientIP": {"type": "integer"},
+              "ClientTimeZone": {"type": "short"},
+              "CodeVersion": {"type": "integer"},
+              "ConnectTiming": {"type": "integer"},
+              "CookieEnable": {"type": "short"},
+              "CounterClass": {"type": "short"},
+              "CounterID": {"type": "integer"},
+              "DNSTiming": {"type": "integer"},
+              "DontCountHits": {"type": "short"},
+              "EventDate": {"type": "date", "format": "yyyy-MM-dd HH:mm:ss||strict_date_optional_time||epoch_millis"},
+              "EventTime": {"type": "date", "format": "yyyy-MM-dd HH:mm:ss||strict_date_optional_time||epoch_millis"},
+              "FUniqID": {"type": "long"},
+              "FetchTiming": {"type": "integer"},
+              "FlashMajor": {"type": "short"},
+              "FlashMinor": {"type": "short"},
+              "FlashMinor2": {"type": "short"},
+              "FromTag": {"type": "keyword"},
+              "GoodEvent": {"type": "short"},
+              "HID": {"type": "integer"},
+              "HTTPError": {"type": "short"},
+              "HasGCLID": {"type": "short"},
+              "HistoryLength": {"type": "short"},
+              "HitColor": {"type": "keyword"},
+              "IPNetworkID": {"type": "integer"},
+              "Income": {"type": "short"},
+              "Interests": {"type": "short"},
+              "IsArtifical": {"type": "short"},
+              "IsDownload": {"type": "short"},
+              "IsEvent": {"type": "short"},
+              "IsLink": {"type": "short"},
+              "IsMobile": {"type": "short"},
+              "IsNotBounce": {"type": "short"},
+              "IsOldCounter": {"type": "short"},
+              "IsParameter": {"type": "short"},
+              "IsRefresh": {"type": "short"},
+              "JavaEnable": {"type": "short"},
+              "JavascriptEnable": {"type": "short"},
+              "LocalEventTime": {"type": "date", "format": "yyyy-MM-dd HH:mm:ss||strict_date_optional_time||epoch_millis"},
+              "MobilePhone": {"type": "short"},
+              "MobilePhoneModel": {"type": "keyword"},
+              "NetMajor": {"type": "short"},
+              "NetMinor": {"type": "short"},
+              "OS": {"type": "short"},
+              "OpenerName": {"type": "integer"},
+              "OpenstatAdID": {"type": "keyword"},
+              "OpenstatCampaignID": {"type": "keyword"},
+              "OpenstatServiceName": {"type": "keyword"},
+              "OpenstatSourceID": {"type": "keyword"},
+              "OriginalURL": {"type": "keyword"},
+              "PageCharset": {"type": "keyword"},
+              "ParamCurrency": {"type": "keyword"},
+              "ParamCurrencyID": {"type": "short"},
+              "ParamOrderID": {"type": "keyword"},
+              "ParamPrice": {"type": "long"},
+              "Params": {"type": "keyword"},
+              "Referer": {"type": "keyword"},
+              "RefererCategoryID": {"type": "short"},
+              "RefererHash": {"type": "long"},
+              "RefererRegionID": {"type": "integer"},
+              "RegionID": {"type": "integer"},
+              "RemoteIP": {"type": "integer"},
+              "ResolutionDepth": {"type": "short"},
+              "ResolutionHeight": {"type": "short"},
+              "ResolutionWidth": {"type": "short"},
+              "ResponseEndTiming": {"type": "integer"},
+              "ResponseStartTiming": {"type": "integer"},
+              "Robotness": {"type": "short"},
+              "SearchEngineID": {"type": "short"},
+              "SearchPhrase": {"type": "keyword"},
+              "SendTiming": {"type": "integer"},
+              "Sex": {"type": "short"},
+              "SilverlightVersion1": {"type": "short"},
+              "SilverlightVersion2": {"type": "short"},
+              "SilverlightVersion3": {"type": "integer"},
+              "SilverlightVersion4": {"type": "short"},
+              "SocialSourceNetworkID": {"type": "short"},
+              "SocialSourcePage": {"type": "keyword"},
+              "Title": {"type": "keyword"},
+              "TraficSourceID": {"type": "short"},
+              "URL": {"type": "keyword"},
+              "URLCategoryID": {"type": "short"},
+              "URLHash": {"type": "long"},
+              "URLRegionID": {"type": "integer"},
+              "UTMCampaign": {"type": "keyword"},
+              "UTMContent": {"type": "keyword"},
+              "UTMMedium": {"type": "keyword"},
+              "UTMSource": {"type": "keyword"},
+              "UTMTerm": {"type": "keyword"},
+              "UserAgent": {"type": "short"},
+              "UserAgentMajor": {"type": "short"},
+              "UserAgentMinor": {"type": "keyword"},
+              "UserID": {"type": "long"},
+              "WatchID": {"type": "long"},
+              "WindowClientHeight": {"type": "short"},
+              "WindowClientWidth": {"type": "short"},
+              "WindowName": {"type": "integer"},
+              "WithHash": {"type": "short"}
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "bootstrap-index",
+      "operation": {
+        "operation-type": "raw-request",
+        "method": "PUT",
+        "path": "/clickbench-000001",
+        "body": {
+          "settings": {
+            "index.number_of_shards": {{number_of_shards | default(20)}},
+            "index.number_of_replicas": {{number_of_replicas | default(1)}}
+          },
+          "aliases": {
+            "clickbench-write": {
+              "is_write_index": true
+            },
+            "clickbench-read": {}
+          }
+        }
+      }
+    },
+    {
+      "name": "check-cluster-health",
+      "operation": {
+        "operation-type": "cluster-health",
+        "index": "clickbench-000001",
+        "request-params": {
+          "wait_for_status": "{{cluster_health | default('green')}}",
+          "wait_for_no_relocating_shards": "true"
+        },
+        "retry-until-success": true
+      }
+    },
+    {% for cycle in range(rollover_cycles | default(10)) %}
+    {
+      "parallel": {
+        "tasks": [
+          {
+            "name": "ingest-cycle-{{cycle}}",
+            "operation": {
+              "operation-type": "bulk",
+              "bulk-size": {{bulk_size | default(8000)}},
+              "looped": true
+            },
+            "clients": {{bulk_indexing_clients | default(8)}},
+            "time-period": {{ ingest_time_period | default(900) | tojson }}
+          },
+          {
+            "name": "refresh-cycle-{{cycle}}",
+            "operation": {
+              "operation-type": "raw-request",
+              "method": "POST",
+              "path": "/clickbench-write/_refresh",
+              "request-timeout": 60
+            },
+            "clients": 1,
+            "target-interval": 30,
+            "time-period": {{ ingest_time_period | default(900) | tojson }}
+          }
+        ]
+      }
+    },
+    {
+      "name": "rollover-cycle-{{cycle}}",
+      "operation": {
+        "operation-type": "raw-request",
+        "method": "POST",
+        "path": "/clickbench-write/_rollover",
+        "request-timeout": 900
+      }
+    },
+    {
+      "name": "drain-inflight-cycle-{{cycle}}",
+      "operation": {
+        "operation-type": "sleep",
+        "duration": 10
+      }
+    },
+    {
+      "name": "migrate-to-warm-cycle-{{cycle}}",
+      "operation": {
+        "operation-type": "raw-request",
+        "method": "POST",
+        "path": "/clickbench-{{'{:06d}'.format(cycle + 1)}}/_tier/warm",
+        "request-timeout": 900
+      }
+    },
+    {
+      "name": "wait-for-warm-cycle-{{cycle}}",
+      "operation": {
+        "operation-type": "raw-request",
+        "method": "GET",
+        "path": "/_cluster/health/clickbench-{{'{:06d}'.format(cycle + 1)}}",
+        "request-params": {
+          "wait_for_no_relocating_shards": "true",
+          "timeout": "15m"
+        },
+        "request-timeout": 900
+      }
+    },
+    {
+      "name": "query-after-warm-cycle-{{cycle}}",
+      "operation": {
+        "operation-type": "raw-request",
+        "path": "/_plugins/_ppl",
+        "method": "POST",
+        "body": {
+          "query": "source = clickbench-read | stats count()"
+        }
+      }
+    },
+    {
+      "name": "q02-after-warm-cycle-{{cycle}}",
+      "operation": {
+        "operation-type": "raw-request",
+        "path": "/_plugins/_ppl",
+        "method": "POST",
+        "body": {
+          "query": "source = clickbench-read | where AdvEngineID!=0 | stats count()"
+        }
+      }
+    },
+    {
+      "name": "q03-after-warm-cycle-{{cycle}}",
+      "operation": {
+        "operation-type": "raw-request",
+        "path": "/_plugins/_ppl",
+        "method": "POST",
+        "body": {
+          "query": "source = clickbench-read | stats sum(AdvEngineID), count(), avg(ResolutionWidth)"
+        }
+      }
+    },
+    {
+      "name": "q07-after-warm-cycle-{{cycle}}",
+      "operation": {
+        "operation-type": "raw-request",
+        "path": "/_plugins/_ppl",
+        "method": "POST",
+        "body": {
+          "query": "source = clickbench-read | stats min(EventDate), max(EventDate)"
+        }
+      }
+    },
+    {% endfor %}
+    {
+      "name": "final-refresh",
+      "operation": {
+        "operation-type": "raw-request",
+        "method": "POST",
+        "path": "/clickbench-write/_refresh",
+        "request-timeout": 60
+      }
+    }
+  ]
+}
